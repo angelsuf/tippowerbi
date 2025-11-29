@@ -1,0 +1,687 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  Brain, 
+  Heart, 
+  Briefcase, 
+  Users, 
+  Zap, 
+  Smile, 
+  Activity, 
+  Lightbulb, 
+  Puzzle, 
+  Award, 
+  ChevronRight, 
+  ArrowLeft, 
+  Share2, 
+  Mail, 
+  Globe, 
+  CheckCircle, 
+  Lock, 
+  FileText, 
+  Menu, 
+  X,
+  DollarSign,
+  AlertCircle
+} from 'lucide-react';
+
+// --- DATA STRUCTURE & CONTENT ---
+
+const TRANSLATIONS = {
+  es: {
+    title: "PsicoMente Pro",
+    subtitle: "Descubre tu verdadero potencial. Tests de orientación y entretenimiento.",
+    startBtn: "Explorar Tests",
+    categories: "Categorías de Evaluación",
+    about: "Sobre Nosotros",
+    legal: "Legal",
+    terms: "Términos y Condiciones",
+    privacy: "Política de Privacidad",
+    contact: "Contacto",
+    copyright: "© 2024 PsicoMente Pro. Todos los derechos reservados.",
+    startTest: "Iniciar Test",
+    question: "Pregunta",
+    of: "de",
+    results: "Tus Resultados",
+    share: "Compartir este Test",
+    retake: "Volver a intentar",
+    backHome: "Volver al Inicio",
+    backCat: "Volver a Categorías",
+    shareMsg: "¡He encontrado este test interesante en PsicoMente Pro! Te reto a tomarlo:",
+    adSpace: "Espacio Publicitario",
+    disclaimerTitle: "Aviso Importante",
+    disclaimerText: "Estos resultados son únicamente orientativos y con fines de entretenimiento. No constituyen un diagnóstico clínico profesional ni sustituyen la opinión de un experto. Si tienes dudas sobre tu salud mental, por favor consulta a un especialista.",
+    instruction: "Instrucciones: Lee atentamente y selecciona la opción que mejor te describa.",
+    score: "Puntaje",
+    interpretation: "Interpretación",
+    loading: "Cargando...",
+    selectLang: "Language",
+    popular: "Populares"
+  },
+  en: {
+    title: "PsychoMind Pro",
+    subtitle: "Discover your true potential. Guidance and entertainment tests.",
+    startBtn: "Explore Tests",
+    categories: "Assessment Categories",
+    about: "About Us",
+    legal: "Legal",
+    terms: "Terms & Conditions",
+    privacy: "Privacy Policy",
+    contact: "Contact",
+    copyright: "© 2024 PsychoMind Pro. All rights reserved.",
+    startTest: "Start Test",
+    question: "Question",
+    of: "of",
+    results: "Your Results",
+    share: "Share this Test",
+    retake: "Retake Test",
+    backHome: "Back to Home",
+    backCat: "Back to Categories",
+    shareMsg: "I found this interesting test on PsychoMind Pro! I challenge you to take it:",
+    adSpace: "Ad Space",
+    disclaimerTitle: "Important Disclaimer",
+    disclaimerText: "These results are for guidance and entertainment purposes only. They do not constitute a professional clinical diagnosis nor replace expert opinion. If you have concerns about your mental health, please consult a specialist.",
+    instruction: "Instructions: Read carefully and select the option that best describes you.",
+    score: "Score",
+    interpretation: "Interpretation",
+    loading: "Loading...",
+    selectLang: "Idioma",
+    popular: "Popular"
+  }
+};
+
+// Mock Data for Categories (10 Categories as requested)
+const CATEGORIES = [
+  { id: 'personality', icon: <UserIcon />, name: { es: 'Personalidad', en: 'Personality' }, desc: { es: 'Descubre quién eres realmente.', en: 'Discover who you really are.' } },
+  { id: 'intelligence', icon: <Brain />, name: { es: 'Inteligencia (IQ)', en: 'Intelligence (IQ)' }, desc: { es: 'Mide tu capacidad cognitiva.', en: 'Measure your cognitive capacity.' } },
+  { id: 'emotional', icon: <Heart />, name: { es: 'Inteligencia Emocional', en: 'Emotional Intelligence' }, desc: { es: 'Gestiona tus emociones.', en: 'Manage your emotions.' } },
+  { id: 'career', icon: <Briefcase />, name: { es: 'Orientación Vocacional', en: 'Career Orientation' }, desc: { es: 'Encuentra tu trabajo ideal.', en: 'Find your ideal job.' } },
+  { id: 'clinical', icon: <Activity />, name: { es: 'Salud Mental', en: 'Mental Health' }, desc: { es: 'Ansiedad, depresión y estrés.', en: 'Anxiety, depression, and stress.' } },
+  { id: 'leadership', icon: <Zap />, name: { es: 'Liderazgo', en: 'Leadership' }, desc: { es: '¿Eres un líder nato?', en: 'Are you a born leader?' } },
+  { id: 'social', icon: <Users />, name: { es: 'Habilidades Sociales', en: 'Social Skills' }, desc: { es: 'Cómo te relacionas con otros.', en: 'How you relate to others.' } },
+  { id: 'creativity', icon: <Lightbulb />, name: { es: 'Creatividad', en: 'Creativity' }, desc: { es: 'Libera tu imaginación.', en: 'Unleash your imagination.' } },
+  { id: 'logic', icon: <Puzzle />, name: { es: 'Lógica y Razonamiento', en: 'Logic & Reasoning' }, desc: { es: 'Resuelve problemas complejos.', en: 'Solve complex problems.' } },
+  { id: 'relationships', icon: <Smile />, name: { es: 'Pareja y Amor', en: 'Relationships & Love' }, desc: { es: 'Compatibilidad y estilos de amor.', en: 'Compatibility and love styles.' } },
+];
+
+// Helper to create icons
+function UserIcon() { return <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> }
+
+// --- TEST DATABASE (Sample Implementation) ---
+const generateTestsForCategory = (catId) => {
+  const tests = [];
+  for (let i = 1; i <= 10; i++) {
+    tests.push({
+      id: `${catId}_test_${i}`,
+      title: { es: `Test ${i} de ${catId}`, en: `${catId} Test ${i}` },
+      description: { es: `Una evaluación orientativa sobre ${catId}.`, en: `A guidance assessment about ${catId}.` },
+      questions: [
+        { text: { es: "¿Cómo te sientes hoy?", en: "How do you feel today?" }, options: [{ t: { es: "Bien", en: "Good" }, p: 5 }, { t: { es: "Mal", en: "Bad" }, p: 1 }] },
+        { text: { es: "¿Te gusta socializar?", en: "Do you like socializing?" }, options: [{ t: { es: "Sí", en: "Yes" }, p: 5 }, { t: { es: "No", en: "No" }, p: 1 }] },
+        // ... in a real production app, this would be fetched from a backend
+        { text: { es: "¿Prefieres planificar?", en: "Do you prefer planning?" }, options: [{ t: { es: "Siempre", en: "Always" }, p: 5 }, { t: { es: "Nunca", en: "Never" }, p: 1 }] }
+      ],
+      results: [
+        { min: 0, max: 5, title: { es: "Nivel Bajo", en: "Low Level" }, desc: { es: "Podrías beneficiarte trabajando en esta área.", en: "You could benefit from working in this area." } },
+        { min: 6, max: 15, title: { es: "Nivel Alto", en: "High Level" }, desc: { es: "¡Excelente perspectiva!", en: "Excellent outlook!" } }
+      ]
+    });
+  }
+  return tests;
+};
+
+// REAL TEST EXAMPLE: MINI BIG 5 (Personality)
+const REAL_PERSONALITY_TEST = {
+  id: 'personality_test_1',
+  title: { es: "Test de Personalidad: Big 5 (Corto)", en: "Big 5 Personality Test (Short)" },
+  description: { es: "Evalúa tus rasgos de personalidad con fines de autoconocimiento.", en: "Evaluate your personality traits for self-knowledge purposes." },
+  questions: [
+    { text: { es: "Soy el alma de la fiesta.", en: "I am the life of the party." }, options: [{ t: { es: "Muy en desacuerdo", en: "Strongly Disagree" }, p: 1 }, { t: { es: "Neutral", en: "Neutral" }, p: 3 }, { t: { es: "Muy de acuerdo", en: "Strongly Agree" }, p: 5 }] },
+    { text: { es: "Me preocupo poco por los demás.", en: "I feel little concern for others." }, options: [{ t: { es: "Muy en desacuerdo", en: "Strongly Disagree" }, p: 5 }, { t: { es: "Neutral", en: "Neutral" }, p: 3 }, { t: { es: "Muy de acuerdo", en: "Strongly Agree" }, p: 1 }] }, // Reverse scored logic simulated
+    { text: { es: "Siempre estoy preparado.", en: "I am always prepared." }, options: [{ t: { es: "Muy en desacuerdo", en: "Strongly Disagree" }, p: 1 }, { t: { es: "Neutral", en: "Neutral" }, p: 3 }, { t: { es: "Muy de acuerdo", en: "Strongly Agree" }, p: 5 }] },
+    { text: { es: "Me estreso fácilmente.", en: "I get stressed easily." }, options: [{ t: { es: "Muy en desacuerdo", en: "Strongly Disagree" }, p: 5 }, { t: { es: "Neutral", en: "Neutral" }, p: 3 }, { t: { es: "Muy de acuerdo", en: "Strongly Agree" }, p: 1 }] },
+    { text: { es: "Tengo un vocabulario rico.", en: "I have a rich vocabulary." }, options: [{ t: { es: "Muy en desacuerdo", en: "Strongly Disagree" }, p: 1 }, { t: { es: "Neutral", en: "Neutral" }, p: 3 }, { t: { es: "Muy de acuerdo", en: "Strongly Agree" }, p: 5 }] },
+  ],
+  results: [
+    { min: 0, max: 15, title: { es: "Personalidad Equilibrada/Introvertida", en: "Balanced/Introverted Personality" }, desc: { es: "Tiendes a la reflexión y la calma. Este resultado sugiere una preferencia por entornos tranquilos.", en: "You tend towards reflection and calm. This result suggests a preference for quiet environments." } },
+    { min: 16, max: 25, title: { es: "Personalidad Extrovertida/Dinámica", en: "Extroverted/Dynamic Personality" }, desc: { es: "Buscas estímulos y conexión social. Este resultado indica una naturaleza energética.", en: "You seek stimulus and social connection. This result indicates an energetic nature." } }
+  ]
+};
+
+// Populate Database
+const DATABASE = {};
+CATEGORIES.forEach(cat => {
+  DATABASE[cat.id] = generateTestsForCategory(cat.id);
+});
+// Override first personality test with real one
+DATABASE['personality'][0] = REAL_PERSONALITY_TEST;
+
+
+// --- COMPONENTS ---
+
+const Header = ({ lang, setLang, setView, t }) => (
+  <header className="bg-slate-900 text-white shadow-lg sticky top-0 z-50">
+    <div className="container mx-auto px-4 h-16 flex items-center justify-between">
+      <div 
+        className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition"
+        onClick={() => setView('home')}
+      >
+        <Brain className="w-8 h-8 text-emerald-400" />
+        <h1 className="text-xl md:text-2xl font-bold tracking-tight">
+          {t.title}
+        </h1>
+      </div>
+      
+      <div className="flex items-center gap-4">
+        <button 
+          onClick={() => setLang(lang === 'es' ? 'en' : 'es')}
+          className="flex items-center gap-1 text-sm bg-slate-800 px-3 py-1 rounded-full hover:bg-slate-700 transition border border-slate-700"
+        >
+          <Globe className="w-4 h-4" />
+          {lang === 'es' ? 'EN' : 'ES'}
+        </button>
+        <nav className="hidden md:flex gap-6 text-sm font-medium">
+          <button onClick={() => setView('home')} className="hover:text-emerald-400 transition">{t.categories}</button>
+          <button onClick={() => setView('legal')} className="hover:text-emerald-400 transition">{t.about}</button>
+        </nav>
+        <button className="md:hidden text-white">
+          <Menu />
+        </button>
+      </div>
+    </div>
+  </header>
+);
+
+const Footer = ({ t, setView }) => (
+  <footer className="bg-slate-900 text-slate-400 py-10 mt-auto">
+    <div className="container mx-auto px-4 grid grid-cols-1 md:grid-cols-3 gap-8 text-sm">
+      <div>
+        <div className="flex items-center gap-2 mb-4 text-white">
+          <Brain className="w-6 h-6 text-emerald-400" />
+          <span className="font-bold text-lg">{t.title}</span>
+        </div>
+        <p className="mb-4 max-w-xs">{t.subtitle}</p>
+      </div>
+      
+      <div>
+        <h3 className="text-white font-bold mb-4">{t.legal}</h3>
+        <ul className="space-y-2">
+          <li><button onClick={() => setView('terms')} className="hover:text-emerald-400 transition">{t.terms}</button></li>
+          <li><button onClick={() => setView('privacy')} className="hover:text-emerald-400 transition">{t.privacy}</button></li>
+        </ul>
+      </div>
+
+      <div>
+        <h3 className="text-white font-bold mb-4">{t.contact}</h3>
+        <ul className="space-y-2">
+          <li className="flex items-center gap-2"><Mail className="w-4 h-4" /> support@psicomente.pro</li>
+          <li className="flex items-center gap-2 text-yellow-500"><DollarSign className="w-4 h-4" /> Advertise with us</li>
+        </ul>
+      </div>
+    </div>
+    <div className="text-center mt-10 pt-6 border-t border-slate-800 text-xs">
+      {t.copyright}
+    </div>
+  </footer>
+);
+
+const AdBanner = ({ t }) => (
+  <div className="w-full h-32 bg-slate-100 border-2 border-dashed border-slate-300 rounded-lg flex flex-col items-center justify-center text-slate-400 my-6">
+    <span className="font-semibold">{t.adSpace}</span>
+    <span className="text-xs">Google AdSense / Sponsor Banner</span>
+  </div>
+);
+
+const CategoryCard = ({ cat, lang, onSelect }) => (
+  <div 
+    onClick={() => onSelect(cat.id)}
+    className="group bg-white rounded-xl shadow-sm hover:shadow-xl transition-all duration-300 cursor-pointer overflow-hidden border border-slate-100 flex flex-col items-center p-6 text-center hover:-translate-y-1"
+  >
+    <div className="w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4 group-hover:bg-emerald-600 group-hover:text-white transition-colors duration-300">
+      {React.cloneElement(cat.icon, { className: "w-8 h-8" })}
+    </div>
+    <h3 className="text-xl font-bold text-slate-800 mb-2">{cat.name[lang]}</h3>
+    <p className="text-slate-500 text-sm">{cat.desc[lang]}</p>
+    <div className="mt-4 text-emerald-600 text-sm font-medium flex items-center opacity-0 group-hover:opacity-100 transition-opacity">
+      Ver Tests <ChevronRight className="w-4 h-4 ml-1" />
+    </div>
+  </div>
+);
+
+const TestList = ({ categoryId, lang, onSelectTest, onBack, t }) => {
+  const category = CATEGORIES.find(c => c.id === categoryId);
+  const tests = DATABASE[categoryId];
+
+  return (
+    <div className="container mx-auto px-4 py-8 animate-fade-in">
+      <button onClick={onBack} className="flex items-center text-slate-500 hover:text-emerald-600 mb-6 transition">
+        <ArrowLeft className="w-4 h-4 mr-2" /> {t.backCat}
+      </button>
+      
+      <div className="text-center mb-10">
+        <h2 className="text-3xl font-bold text-slate-800 mb-2">{category.name[lang]}</h2>
+        <p className="text-slate-600">{category.desc[lang]}</p>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-4">
+        {tests.map((test, idx) => (
+          <div key={test.id} className="bg-white p-6 rounded-lg shadow-sm border border-slate-200 hover:border-emerald-400 transition flex justify-between items-center group">
+            <div>
+              <h4 className="font-bold text-lg text-slate-800 group-hover:text-emerald-700 transition">{test.title[lang]}</h4>
+              <p className="text-sm text-slate-500 mt-1">{test.description[lang]}</p>
+              <span className="inline-block mt-3 text-xs bg-slate-100 text-slate-600 px-2 py-1 rounded">
+                {test.questions.length} {t.question}s
+              </span>
+            </div>
+            <button 
+              onClick={() => onSelectTest(test)}
+              className="bg-emerald-600 text-white px-4 py-2 rounded-lg hover:bg-emerald-700 transition shadow-md whitespace-nowrap"
+            >
+              {t.startTest}
+            </button>
+          </div>
+        ))}
+      </div>
+      <AdBanner t={t} />
+    </div>
+  );
+};
+
+const TakingTest = ({ test, lang, onFinish, onBack, t }) => {
+  const [currentQ, setCurrentQ] = useState(0);
+  const [answers, setAnswers] = useState({}); // { questionIndex: points }
+  const [loading, setLoading] = useState(false);
+
+  const handleOptionClick = (points) => {
+    setAnswers({ ...answers, [currentQ]: points });
+    if (currentQ < test.questions.length - 1) {
+      setTimeout(() => setCurrentQ(currentQ + 1), 250);
+    }
+  };
+
+  const calculateResults = () => {
+    setLoading(true);
+    const totalScore = Object.values(answers).reduce((a, b) => a + b, 0);
+    
+    // Simulate processing time
+    setTimeout(() => {
+      onFinish(totalScore);
+    }, 1500);
+  };
+
+  const progress = ((currentQ + 1) / test.questions.length) * 100;
+
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh]">
+        <div className="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-emerald-600 mb-4"></div>
+        <p className="text-slate-600 font-medium animate-pulse">{t.loading}</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-3xl mx-auto px-4 py-8 animate-fade-in">
+      <div className="flex justify-between items-center mb-6">
+        <button onClick={onBack} className="text-slate-400 hover:text-slate-600">
+          <X className="w-6 h-6" />
+        </button>
+        <span className="text-sm font-bold text-slate-400">
+          {t.question} {currentQ + 1} <span className="font-normal text-slate-300">/ {test.questions.length}</span>
+        </span>
+      </div>
+
+      {/* Progress Bar */}
+      <div className="w-full bg-slate-100 rounded-full h-2 mb-10 overflow-hidden">
+        <div 
+          className="bg-emerald-500 h-2 rounded-full transition-all duration-500 ease-out" 
+          style={{ width: `${progress}%` }}
+        ></div>
+      </div>
+
+      <div className="bg-white rounded-2xl shadow-xl p-8 md:p-12 border border-slate-100 relative overflow-hidden">
+        {/* Decorative background element */}
+        <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-50 rounded-full -mr-16 -mt-16 opacity-50 pointer-events-none"></div>
+
+        <h3 className="text-2xl md:text-3xl font-bold text-slate-800 mb-8 leading-tight">
+          {test.questions[currentQ].text[lang]}
+        </h3>
+
+        <div className="space-y-4">
+          {test.questions[currentQ].options.map((opt, idx) => (
+            <button
+              key={idx}
+              onClick={() => handleOptionClick(opt.p)}
+              className={`w-full text-left p-4 rounded-xl border-2 transition-all duration-200 group flex justify-between items-center
+                ${answers[currentQ] === opt.p 
+                  ? 'border-emerald-500 bg-emerald-50 text-emerald-800' 
+                  : 'border-slate-100 hover:border-emerald-200 hover:bg-slate-50 text-slate-700'
+                }`}
+            >
+              <span className="font-medium text-lg">{opt.t[lang]}</span>
+              {answers[currentQ] === opt.p && <CheckCircle className="w-5 h-5 text-emerald-500" />}
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-8 flex justify-end">
+          {currentQ === test.questions.length - 1 && Object.keys(answers).length === test.questions.length ? (
+            <button 
+              onClick={calculateResults}
+              className="bg-emerald-600 text-white px-8 py-3 rounded-full hover:bg-emerald-700 transition font-bold shadow-lg hover:shadow-emerald-500/30 transform hover:-translate-y-1"
+            >
+              {t.results} <ChevronRight className="w-4 h-4 inline ml-1" />
+            </button>
+          ) : null}
+        </div>
+      </div>
+      <div className="text-center mt-6 text-slate-400 text-sm">
+        <Lock className="w-3 h-3 inline mr-1" /> {t.privacy}: Sus respuestas son anónimas.
+      </div>
+    </div>
+  );
+};
+
+const Results = ({ score, test, lang, onReset, t }) => {
+  // Find result range
+  const resultData = test.results.find(r => score >= r.min && score <= r.max) || test.results[0];
+
+  const shareUrl = "https://psicomente.pro"; // Placeholder domain
+  const shareText = `${t.shareMsg} ${test.title[lang]} - ${shareUrl}`;
+
+  const share = (platform) => {
+    let url = "";
+    switch(platform) {
+      case 'whatsapp': url = `https://wa.me/?text=${encodeURIComponent(shareText)}`; break;
+      case 'telegram': url = `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`; break;
+      case 'twitter': url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}`; break;
+      case 'email': url = `mailto:?subject=${encodeURIComponent(test.title[lang])}&body=${encodeURIComponent(shareText)}`; break;
+      default: break;
+    }
+    window.open(url, '_blank');
+  };
+
+  return (
+    <div className="max-w-2xl mx-auto px-4 py-10 animate-fade-in text-center">
+      <div className="bg-white rounded-3xl shadow-2xl overflow-hidden mb-8">
+        <div className="bg-slate-900 text-white p-8 relative overflow-hidden">
+          <div className="relative z-10">
+            <h2 className="text-2xl font-bold mb-2">{t.results}</h2>
+            <p className="opacity-80">{test.title[lang]}</p>
+          </div>
+          <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-emerald-900 to-slate-900 opacity-50"></div>
+        </div>
+        
+        <div className="p-8">
+          <div className="mb-6">
+            <span className="inline-block bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wide mb-2">
+              {t.interpretation}
+            </span>
+            <h3 className="text-3xl font-bold text-slate-800 mb-4">{resultData.title[lang]}</h3>
+            <p className="text-slate-600 text-lg leading-relaxed">{resultData.desc[lang]}</p>
+          </div>
+
+          <div className="bg-slate-50 rounded-xl p-6 border border-slate-100 mb-8">
+            <div className="flex justify-between items-center text-sm text-slate-500 mb-2">
+              <span>{t.score}</span>
+              <span>{score} pts</span>
+            </div>
+            <div className="w-full bg-slate-200 h-3 rounded-full overflow-hidden">
+              <div 
+                className="bg-emerald-500 h-full" 
+                style={{ width: `${Math.min((score / (test.questions.length * 5)) * 100, 100)}%` }}
+              ></div>
+            </div>
+          </div>
+
+          {/* Share Section - Critical Requirement */}
+          <div className="border-t border-slate-100 pt-6">
+            <p className="text-sm font-bold text-slate-400 mb-4 uppercase tracking-wider">{t.share}</p>
+            <div className="flex justify-center gap-4">
+              <button onClick={() => share('whatsapp')} className="p-3 bg-green-500 text-white rounded-full hover:bg-green-600 transition shadow-lg hover:-translate-y-1"><Share2 className="w-5 h-5" /></button>
+              <button onClick={() => share('twitter')} className="p-3 bg-black text-white rounded-full hover:bg-slate-800 transition shadow-lg hover:-translate-y-1"><svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></button>
+              <button onClick={() => share('telegram')} className="p-3 bg-blue-500 text-white rounded-full hover:bg-blue-600 transition shadow-lg hover:-translate-y-1"><svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg></button>
+              <button onClick={() => share('email')} className="p-3 bg-slate-500 text-white rounded-full hover:bg-slate-600 transition shadow-lg hover:-translate-y-1"><Mail className="w-5 h-5" /></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* REPLACED PREMIUM WITH DISCLAIMER */}
+      <div className="bg-blue-50 border border-blue-200 rounded-xl p-6 mb-6 shadow-sm">
+        <div className="flex items-start gap-3">
+          <AlertCircle className="w-6 h-6 text-blue-600 flex-shrink-0 mt-1" />
+          <div>
+            <h4 className="font-bold text-blue-800 text-left mb-1">{t.disclaimerTitle}</h4>
+            <p className="text-sm text-blue-700 text-left leading-relaxed">
+              {t.disclaimerText}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <button 
+        onClick={onReset}
+        className="text-slate-500 hover:text-slate-800 font-medium transition"
+      >
+        {t.backHome}
+      </button>
+      
+      <AdBanner t={t} />
+    </div>
+  );
+};
+
+const LegalPage = ({ type, lang, onBack, t }) => {
+  return (
+    <div className="container mx-auto px-4 py-12 animate-fade-in max-w-4xl">
+      <button onClick={onBack} className="mb-6 flex items-center text-slate-500 hover:text-emerald-600">
+        <ArrowLeft className="w-4 h-4 mr-2" /> {t.backHome}
+      </button>
+      <div className="bg-white p-8 md:p-12 rounded-xl shadow-sm border border-slate-200">
+        <h1 className="text-3xl font-bold text-slate-900 mb-6 border-b pb-4">
+          {type === 'terms' ? t.terms : t.privacy}
+        </h1>
+        <div className="prose prose-slate max-w-none">
+          <p className="mb-4 font-medium">
+            {lang === 'es' 
+              ? "Bienvenido a PsicoMente Pro. Este sitio está destinado EXCLUSIVAMENTE a fines de entretenimiento y orientación personal general."
+              : "Welcome to PsychoMind Pro. This site is intended EXCLUSIVELY for entertainment and general personal guidance purposes."}
+          </p>
+          <h3 className="text-xl font-bold mt-6 mb-2">{lang === 'es' ? "1. Naturaleza del Servicio" : "1. Nature of Service"}</h3>
+          <p>
+            {lang === 'es'
+              ? "Los tests y resultados proporcionados en PsicoMente Pro no son herramientas de diagnóstico clínico. Están diseñados para el entretenimiento y la autoexploración casual. No sustituyen la evaluación de un profesional de la salud mental."
+              : "The tests and results provided on PsychoMind Pro are not clinical diagnostic tools. They are designed for entertainment and casual self-exploration. They do not substitute for an evaluation by a mental health professional."}
+          </p>
+          <h3 className="text-xl font-bold mt-6 mb-2">{lang === 'es' ? "2. Descargo de Responsabilidad Médica" : "2. Medical Disclaimer"}</h3>
+          <p>
+            {lang === 'es'
+              ? "El contenido de este sitio no debe utilizarse para diagnosticar, tratar, curar o prevenir ningún trastorno mental o médico. Si experimenta malestar psicológico, busque ayuda profesional inmediatamente."
+              : "The content on this site should not be used to diagnose, treat, cure, or prevent any mental or medical disorder. If you are experiencing psychological distress, seek professional help immediately."}
+          </p>
+          
+          <div className="mt-8 p-4 bg-slate-50 border-l-4 border-emerald-500 text-sm text-slate-600">
+            <FileText className="w-5 h-5 inline mr-2 mb-1" />
+            Last Updated: November 2024
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// --- MAIN APP COMPONENT ---
+
+export default function App() {
+  const [lang, setLang] = useState('es');
+  const [view, setView] = useState('home'); // home, category, test, results, legal
+  const [selectedCategory, setSelectedCategory] = useState(null);
+  const [selectedTest, setSelectedTest] = useState(null);
+  const [testScore, setTestScore] = useState(null);
+  const [legalType, setLegalType] = useState('terms');
+
+  const t = TRANSLATIONS[lang];
+
+  const handleCategorySelect = (catId) => {
+    setSelectedCategory(catId);
+    setView('category');
+    window.scrollTo(0,0);
+  };
+
+  const handleTestSelect = (test) => {
+    setSelectedTest(test);
+    setView('test');
+    window.scrollTo(0,0);
+  };
+
+  const handleTestFinish = (score) => {
+    setTestScore(score);
+    setView('results');
+    window.scrollTo(0,0);
+  };
+
+  const reset = () => {
+    setView('home');
+    setSelectedCategory(null);
+    setSelectedTest(null);
+    setTestScore(null);
+  };
+
+  const showLegal = (type) => {
+    setLegalType(type);
+    setView('legal');
+    window.scrollTo(0,0);
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 font-sans text-slate-900 flex flex-col">
+      <Header 
+        lang={lang} 
+        setLang={setLang} 
+        setView={reset} 
+        t={t} 
+      />
+
+      <main className="flex-grow">
+        {/* VIEW: HOME */}
+        {view === 'home' && (
+          <>
+            {/* Hero Section */}
+            <div className="bg-slate-900 text-white pt-16 pb-24 relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-1/2 h-full bg-gradient-to-l from-emerald-900 to-transparent opacity-30"></div>
+              <div className="container mx-auto px-4 text-center relative z-10">
+                <span className="inline-block py-1 px-3 rounded-full bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 text-sm font-semibold mb-4 animate-fade-in">
+                  v2.0 Professional Edition
+                </span>
+                <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight mb-6 leading-tight">
+                  {t.title}
+                </h1>
+                <p className="text-lg md:text-xl text-slate-300 max-w-2xl mx-auto mb-10">
+                  {t.subtitle}
+                </p>
+                <div className="flex flex-col md:flex-row justify-center gap-4">
+                  <button onClick={() => { document.getElementById('categories').scrollIntoView({behavior: 'smooth'})}} className="bg-emerald-500 hover:bg-emerald-600 text-white px-8 py-3 rounded-full font-bold transition shadow-lg shadow-emerald-500/25">
+                    {t.startBtn}
+                  </button>
+                  <button onClick={() => showLegal('about')} className="bg-slate-800 hover:bg-slate-700 text-white px-8 py-3 rounded-full font-bold transition border border-slate-700">
+                    {t.about}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Categories Grid */}
+            <div id="categories" className="container mx-auto px-4 py-16 -mt-10 relative z-20">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {CATEGORIES.map(cat => (
+                  <CategoryCard 
+                    key={cat.id} 
+                    cat={cat} 
+                    lang={lang} 
+                    onSelect={handleCategorySelect} 
+                  />
+                ))}
+              </div>
+            </div>
+            
+            <div className="container mx-auto px-4 pb-16">
+              <AdBanner t={t} />
+            </div>
+          </>
+        )}
+
+        {/* VIEW: CATEGORY (List of Tests) */}
+        {view === 'category' && selectedCategory && (
+          <TestList 
+            categoryId={selectedCategory} 
+            lang={lang} 
+            onSelectTest={handleTestSelect}
+            onBack={reset}
+            t={t}
+          />
+        )}
+
+        {/* VIEW: TAKING TEST */}
+        {view === 'test' && selectedTest && (
+          <TakingTest 
+            test={selectedTest}
+            lang={lang}
+            onFinish={handleTestFinish}
+            onBack={() => setView('category')}
+            t={t}
+          />
+        )}
+
+        {/* VIEW: RESULTS */}
+        {view === 'results' && selectedTest && testScore !== null && (
+          <Results 
+            score={testScore}
+            test={selectedTest}
+            lang={lang}
+            onReset={reset}
+            t={t}
+          />
+        )}
+
+        {/* VIEW: LEGAL */}
+        {view === 'legal' && (
+          <LegalPage 
+            type={legalType}
+            lang={lang}
+            onBack={reset}
+            t={t}
+          />
+        )}
+        
+        {/* Hidden views for Footer links */}
+        {(view === 'terms' || view === 'privacy') && (
+           <LegalPage 
+           type={view}
+           lang={lang}
+           onBack={reset}
+           t={t}
+         />
+        )}
+
+      </main>
+
+      <Footer 
+        t={t} 
+        setView={(v) => {
+          if (v === 'terms' || v === 'privacy') {
+            setView(v);
+            window.scrollTo(0,0);
+          }
+        }} 
+      />
+    </div>
+  );
+}
+
+// Add simple CSS for animations
+const style = document.createElement('style');
+style.textContent = `
+  .animate-fade-in { animation: fadeIn 0.5s ease-in-out; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+`;
+document.head.appendChild(style);
